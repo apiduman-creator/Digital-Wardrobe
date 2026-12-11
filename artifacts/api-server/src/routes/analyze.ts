@@ -123,6 +123,8 @@ router.post("/", analyzeLimiter, async (req: Request, res: Response) => {
       body: JSON.stringify({
         model: "claude-sonnet-5-5",
         max_tokens: 1024,
+        // Düşünme kapalı: kısa JSON çıktısı için gereksiz, max_tokens'tan yer
+        thinking: { type: "between_tools" },
         messages: [
           {
             role: "user",
@@ -157,8 +159,9 @@ Fotoğrafta kıyafet veya aksesuar YOKSA yalnızca şunu döndür:
       throw new Error(`Anthropic ${anthropicRes.status}: ${errText}`);
     }
 
-    const data = (await anthropicRes.json()) as { content?: Array<{ text?: string }> };
-    rawText = data?.content?.[0]?.text ?? "";
+    const data = (await anthropicRes.json()) as { content?: Array<{ type?: string; text?: string }> };
+    // İlk blok metin olmayabilir — tipe göre seç
+    rawText = data?.content?.find((block) => block.type === "text")?.text ?? "";
   } catch (err) {
     // Ham hata (model adı, request_id, Anthropic mesajı) SADECE sunucu loguna
     // yazılır; kullanıcıya teknik detay sızdırılmaz.
