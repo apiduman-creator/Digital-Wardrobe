@@ -159,9 +159,26 @@ Fotoğrafta kıyafet veya aksesuar YOKSA yalnızca şunu döndür:
       throw new Error(`Anthropic ${anthropicRes.status}: ${errText}`);
     }
 
-    const data = (await anthropicRes.json()) as { content?: Array<{ type?: string; text?: string }> };
+    const data = (await anthropicRes.json()) as {
+      content?: Array<{ type?: string; text?: string }>;
+      stop_reason?: string | null;
+      stop_details?: unknown;
+      usage?: unknown;
+    };
     // İlk blok metin olmayabilir — tipe göre seç
     rawText = data?.content?.find((block) => block.type === "text")?.text ?? "";
+    if (!rawText) {
+      // Teşhis: yalnızca üst veri (fotoğraf/anahtar yok)
+      console.error(
+        "[analyze] Boş metin — teşhis:",
+        JSON.stringify({
+          stop_reason: data?.stop_reason,
+          stop_details: data?.stop_details,
+          blocks: data?.content?.map((b) => ({ type: b.type, len: b.text?.length ?? 0 })),
+          usage: data?.usage,
+        }),
+      );
+    }
   } catch (err) {
     // Ham hata (model adı, request_id, Anthropic mesajı) SADECE sunucu loguna
     // yazılır; kullanıcıya teknik detay sızdırılmaz.
