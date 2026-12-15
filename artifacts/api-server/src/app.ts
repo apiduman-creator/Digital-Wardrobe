@@ -5,6 +5,10 @@ import router from "./routes";
 
 const app: Express = express();
 
+// Render, isteği tek bir ters proxy üzerinden iletir. Bu ayar olmadan req.ip
+// proxy'nin IP'si olur ve hız sınırı tüm kullanıcılar için ortak işler.
+app.set("trust proxy", 1);
+
 const globalLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 100,
