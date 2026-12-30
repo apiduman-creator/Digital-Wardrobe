@@ -2,16 +2,17 @@ import express, { type Express } from "express";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
 import router from "./routes";
+import { clientIp } from "./clientIp";
 
 const app: Express = express();
 
-// Render, isteği tek bir ters proxy üzerinden iletir. Bu ayar olmadan req.ip
-// proxy'nin IP'si olur ve hız sınırı tüm kullanıcılar için ortak işler.
+// Ters proxy arkasındayız. Gerçek istemci IP'si için clientIp() kullanılır.
 app.set("trust proxy", 1);
 
 const globalLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 100,
+  keyGenerator: clientIp,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { error: "Çok fazla istek. Lütfen 1 dakika bekleyin." },

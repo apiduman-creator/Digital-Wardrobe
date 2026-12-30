@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
+import { clientIp } from "../clientIp";
 
 const router: Router = Router();
 
@@ -13,6 +14,7 @@ const GENERIC_AI_ERROR =
 const analyzeLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 10,
+  keyGenerator: clientIp,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { error: "Çok fazla istek. Lütfen 1 dakika bekleyin." },
@@ -69,12 +71,7 @@ async function resetStrikes(ip: string): Promise<void> {
 // ─── POST /analyze-clothing ───────────────────────────────────────────────────
 
 router.post("/", analyzeLimiter, async (req: Request, res: Response) => {
-  const ip =
-    (req.headers["x-forwarded-for"] as string | undefined)
-      ?.split(",")[0]
-      ?.trim() ??
-    req.socket.remoteAddress ??
-    "unknown";
+  const ip = clientIp(req);
 
   // 1. Blok kontrolü
   const strikeRow = await getStrikeRow(ip);
